@@ -9,7 +9,10 @@ import {
 
 // Commands and variable names stay untranslated.
 const SIGN_IN_COMMANDS = { github: 'gh auth login', gitlab: 'glab auth login' } as const
-const SIGN_IN_VARIABLES = { 'azure-devops': 'ORCA_AZURE_DEVOPS_TOKEN' } as const
+const SIGN_IN_VARIABLES = {
+  'azure-devops': 'ORCA_AZURE_DEVOPS_TOKEN',
+  gitcode: 'ORCA_GITCODE_TOKEN'
+} as const
 
 export function authRequiredDetail(
   provider: SupportedHostedReviewCopyProvider,

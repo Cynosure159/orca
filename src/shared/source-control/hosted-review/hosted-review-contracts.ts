@@ -13,6 +13,7 @@ export type HostedReviewProvider =
   | 'gitlab'
   | 'bitbucket'
   | 'azure-devops'
+  | 'gitcode'
   | 'gitea'
   | 'unsupported'
 

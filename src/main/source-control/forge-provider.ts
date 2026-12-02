@@ -1,3 +1,4 @@
+import { gitCodeForgeProvider } from '../gitcode/provider'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import type {
   CreateHostedReviewInput,
@@ -307,6 +308,7 @@ export const FORGE_PROVIDERS = [
   gitHubForgeProvider,
   bitbucketForgeProvider,
   azureDevOpsForgeProvider,
+  gitCodeForgeProvider,
   giteaForgeProvider
 ] as const satisfies readonly ForgeProvider[]
 

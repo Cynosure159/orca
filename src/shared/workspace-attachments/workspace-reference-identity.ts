@@ -12,6 +12,7 @@ export type WorkspaceReferenceQuery =
 
 // Keep existing saved-reference URL normalization separate from remote-host ownership.
 const PUBLIC_REFERENCE_HOSTS = new Set([
+  'gitcode.com',
   'github.com',
   'gitlab.com',
   'codeberg.org',
@@ -144,6 +145,12 @@ function parseReferenceRoute(
     return numberedReference(url, 'bitbucket', 'pr', `${bitbucket[1]}/pull-requests`, bitbucket[2])
   }
   const git = /^(\/[^/]+\/[^/]+)\/(pull|pulls|issues)\/(\d+)(?:\/.*)?$/.exec(url.pathname)
+  if (url.hostname === 'gitcode.com') {
+    const pull = /^(\/[^/]+\/[^/]+)\/(merge_requests|pull)\/(\d+)(?:\/.*)?$/.exec(url.pathname)
+    if (pull) {
+      return numberedReference(url, 'gitcode', 'pr', `${pull[1]}/${pull[2]}`, pull[3])
+    }
+  }
   if (git && url.hostname !== 'linear.app' && url.hostname !== 'gitlab.com') {
     const provider =
       url.hostname === 'github.com' || git[2] === 'pull'
