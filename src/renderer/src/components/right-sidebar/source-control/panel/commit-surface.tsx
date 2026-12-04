@@ -103,6 +103,7 @@ export function SourceControlCommitSurface({
         setBody={setPrBody}
         draft={prDraft}
         setDraft={setPrDraft}
+        gitCodeRepositories={model.gitCodeRepositories}
         stackedCreationSupported={prStackedCreationSupported}
         stackParentReview={stackParentReview}
         baseQuery={prBaseQuery}

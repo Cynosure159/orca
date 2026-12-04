@@ -1,3 +1,4 @@
+import { GitCodeIntegrationCard } from '../../integrations/source-control/GitCodeIntegrationCard'
 import {
   AzureDevOpsIntegrationCard,
   GiteaIntegrationCard
@@ -56,6 +57,9 @@ export function IntegrationsPane(): React.JSX.Element {
           </ProviderRow>
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.azuredevops}>
             <AzureDevOpsIntegrationCard />
+          </ProviderRow>
+          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitcode}>
+            <GitCodeIntegrationCard />
           </ProviderRow>
           <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitea}>
             <GiteaIntegrationCard />

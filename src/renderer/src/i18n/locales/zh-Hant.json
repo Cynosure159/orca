@@ -30756,5 +30756,26 @@
     "itemNeedsYou": "需要你",
     "accessContextExpires": "存取要求 · {{source}} · 將於 {{left}} 後過期",
     "toDo": "待辦"
+  },
+  "gitcode": {
+    "anonymous": "匿名",
+    "tokenHint": "存取私有儲存庫時，請在執行 Orca 的主機上設定 ORCA_GITCODE_TOKEN。",
+    "notTested": "尚未測試",
+    "test": "測試連線",
+    "readable": "可讀取儲存庫",
+    "selectRepo": "請選擇 GitCode 儲存庫",
+    "unauthorized": "需要驗證身分，請檢查 ORCA_GITCODE_TOKEN。",
+    "forbidden": "GitCode 已拒絕存取此儲存庫。",
+    "notFound": "儲存庫不存在，或目前帳號無權檢視。",
+    "unavailable": "無法連線至 GitCode",
+    "ciFailed": "CI 失敗",
+    "ciPassed": "CI 通過",
+    "ciPending": "CI 等待中或執行中",
+    "ciUnknown": "CI 狀態未知",
+    "conflicts": "有合併衝突",
+    "clean": "無合併衝突",
+    "conflictUnknown": "衝突狀態未知",
+    "integration": "GitCode 整合",
+    "tokenKeyword": "ORCA_GITCODE_TOKEN"
   }
 }

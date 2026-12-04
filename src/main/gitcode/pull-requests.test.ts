@@ -41,3 +41,32 @@ it('skips identically named fork branches and only surfaces merged reviews at th
     url: 'https://gitcode.com/team/repo/merge_requests/8'
   })
 })
+
+it('only reuses the pipeline result for the same head as the conflict check', async () => {
+  const pr = {
+    number: 9,
+    title: 'Feature',
+    state: 'opened',
+    updated_at: '2026-01-01T00:00:00Z',
+    head: { ref: 'feature', sha: 'abc', repo: { full_path: 'fork/repo' } }
+  }
+  let detailHead = 'abc'
+  vi.stubGlobal('fetch', async (url: URL) =>
+    url.search
+      ? Response.json([{ ...pr, pipeline_status: 'failed' }])
+      : Response.json({
+          ...pr,
+          head: { ...pr.head, sha: detailHead },
+          mergeable_state: { conflict_passed: false }
+        })
+  )
+  expect(await gitCodeBranchReview('team/repo', 'feature', null, 'fork/repo')).toMatchObject({
+    status: 'failure',
+    mergeable: 'CONFLICTING'
+  })
+  detailHead = 'def'
+  expect(await gitCodeBranchReview('team/repo', 'feature', null, 'fork/repo')).toMatchObject({
+    status: 'neutral',
+    mergeable: 'CONFLICTING'
+  })
+})
