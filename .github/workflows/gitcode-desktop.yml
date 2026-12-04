@@ -89,3 +89,10 @@ jobs:
             dist/*.rpm
             dist/*.blockmap
           if-no-files-found: error
+      - name: Upload standalone RPM
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.rpm
+          archive: false
+          if-no-files-found: error
