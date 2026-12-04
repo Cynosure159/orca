@@ -950,6 +950,7 @@ import {
   WorkItemsList as WorkItemsListOfGitlabParams
 } from './source-control/gitlab-params'
 import {
+  GitCodeConnection,
   HostedReviewCreate,
   HostedReviewCreationEligibility,
   HostedReviewForBranch
@@ -1775,6 +1776,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.undoLocalBaseBranchSync': GitLocalBaseBranchSyncOperation,
   'git.unstage': GitFilePath,
   'git.upstreamStatus': GitTargetedRemote,
+  'gitcode.testConnection': GitCodeConnection,
   'github.addIssueComment': IssueComment,
   'github.addPRReviewComment': PRReviewComment,
   'github.addPRReviewCommentReply': PRReviewCommentReply,

@@ -32112,5 +32112,26 @@
       "earlierSuffix": "(earlier note)",
       "fromSuffix": "(note from {{clock}})"
     }
+  },
+  "gitcode": {
+    "anonymous": "Anonymous",
+    "tokenHint": "For private repositories, set ORCA_GITCODE_TOKEN on the host running Orca.",
+    "notTested": "Not tested",
+    "test": "Test connection",
+    "readable": "Repository readable",
+    "selectRepo": "Select a GitCode repository",
+    "unauthorized": "Authentication required. Check ORCA_GITCODE_TOKEN.",
+    "forbidden": "GitCode denied repository access.",
+    "notFound": "Repository is missing or hidden from this account.",
+    "unavailable": "GitCode connection unavailable",
+    "ciFailed": "CI failed",
+    "ciPassed": "CI passed",
+    "ciPending": "CI pending",
+    "ciUnknown": "CI status unknown",
+    "conflicts": "Merge conflicts",
+    "clean": "No merge conflicts",
+    "conflictUnknown": "Conflict status unknown",
+    "integration": "GitCode integration",
+    "tokenKeyword": "ORCA_GITCODE_TOKEN"
   }
 }

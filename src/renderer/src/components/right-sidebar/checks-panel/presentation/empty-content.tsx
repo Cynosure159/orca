@@ -1,3 +1,7 @@
+import {
+  gitCodeReviewLabel,
+  gitCodeAccessLabel
+} from '@/components/integrations/source-control/gitcode-access-label'
 import { githubCreationImageUploadAddress } from '@/components/github/github-creation-image-upload-address'
 import React from 'react'
 import { Button } from '@/components/ui/button'
@@ -254,7 +258,16 @@ export function ChecksPanelEmptyContent({
           </div>
         )}
         <div className="text-sm font-medium text-foreground">{emptyStateCopy.title}</div>
-        <div className="mt-1 text-xs text-muted-foreground">{emptyStateCopy.description}</div>
+        <div className="mt-1 text-xs text-muted-foreground">
+          {hostedReviewCreation?.gitCodeAccessFailure
+            ? gitCodeAccessLabel(hostedReviewCreation.gitCodeAccessFailure, t)
+            : emptyStateCopy.description}
+        </div>
+        {hostedReviewCreation?.gitCodeReviewStatus && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {gitCodeReviewLabel(hostedReviewCreation.gitCodeReviewStatus, t)}
+          </p>
+        )}
         {!refreshFailure && reviewState.detail ? (
           <div className="mt-1 text-xs text-muted-foreground">{reviewState.detail}</div>
         ) : null}
@@ -284,6 +297,7 @@ export function ChecksPanelEmptyContent({
               setBody={setPrBody}
               draft={prDraft}
               setDraft={setPrDraft}
+              gitCodeRepositories={model.gitCodeRepositories}
               stackedCreationSupported={prStackedCreationSupported}
               stackParentReview={stackParentReview}
               baseQuery={prBaseQuery}

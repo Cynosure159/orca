@@ -6,7 +6,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-export type SupportedHostedReviewCopyProvider = HostedReviewCreationProvider | 'gitcode'
+export type SupportedHostedReviewCopyProvider = HostedReviewCreationProvider
 
 export type LocalizedHostedReviewCopy = {
   shortLabel: string
@@ -18,7 +18,7 @@ export type LocalizedHostedReviewCopy = {
 export function resolveSupportedHostedReviewCopyProvider(
   provider: HostedReviewProvider | null | undefined
 ): SupportedHostedReviewCopyProvider {
-  return provider === 'gitcode' ? provider : resolveHostedReviewCreationProvider(provider)
+  return resolveHostedReviewCreationProvider(provider)
 }
 
 export function localizedHostedReviewCopy(
