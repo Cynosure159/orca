@@ -75,6 +75,14 @@ export function reviewCopy(provider: HostedReviewProvider): {
   providerName: string
   authInstruction: string
 } {
+  if (provider === 'gitcode') {
+    return {
+      shortLabel: 'PR',
+      reviewLabel: 'pull request',
+      providerName: 'GitCode',
+      authInstruction: 'Set ORCA_GITCODE_TOKEN'
+    }
+  }
   if (provider === 'gitlab') {
     return {
       shortLabel: 'MR',
@@ -121,6 +129,9 @@ export async function isProviderAuthenticated(
   executionHostId: ExecutionHostId,
   options: HostedReviewExecutionOptions = {}
 ): Promise<boolean> {
+  if (provider === 'gitcode') {
+    return Boolean(process.env.ORCA_GITCODE_TOKEN?.trim())
+  }
   if (provider === 'azure-devops') {
     return (
       await import('../azure-devops/pull-request-creation')

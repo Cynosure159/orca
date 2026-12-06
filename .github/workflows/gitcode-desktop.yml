@@ -1,0 +1,98 @@
+name: GitCode desktop build
+
+on:
+  push:
+    branches: [build/gitcode-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    defaults:
+      run:
+        shell: bash
+    if: github.event.repository.fork && github.ref == 'refs/heads/build/gitcode-release'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            platform: macOS
+            arch: arm64
+          - runner: macos-15-intel
+            platform: macOS
+            arch: x64
+          - runner: ubuntu-24.04
+            platform: Linux
+            arch: x64
+          - runner: ubuntu-24.04-arm
+            platform: Linux
+            arch: arm64
+          - runner: windows-2022
+            platform: Windows
+            arch: x64
+          - runner: windows-11-arm
+            platform: Windows
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_LINUX_ARM64_RELEASE: ${{ matrix.platform == 'Linux' && matrix.arch == 'arm64' && '1' || '' }}
+      ORCA_WINDOWS_ARM64_BUILD: ${{ matrix.platform == 'Windows' && matrix.arch == 'arm64' && '1' || '' }}
+      NODE_OPTIONS: --max-old-space-size=4096
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v2
+        with:
+          install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-atspi-2.0 at-spi2-core xclip xdotool rpm
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install-mobile-dependencies
+      - uses: ./.github/actions/prepare-wayland-clipboard
+        if: runner.os == 'Linux'
+      - run: pnpm run build:desktop:assets
+      - run: pnpm run build:native
+      - run: pnpm run ensure:electron-runtime
+      - name: Package desktop application
+        run: |
+          export ORCA_BUILD_COMMIT="$(git rev-parse --short=12 HEAD)"
+          export ORCA_LOCAL_BUILD_VERSION="$(node -p "require('./package.json').version")-gitcode.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          case "$RUNNER_OS" in
+            Linux) target=(--linux AppImage deb rpm) ;;
+            macOS) target=(--mac dmg zip) ;;
+            Windows) target=(--win nsis) ;;
+          esac
+          target+=("--${{ matrix.arch }}")
+          pnpm exec electron-builder --config config/electron-builder.config.cjs "${target[@]}" --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orca-GitCode-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+            dist/*.blockmap
+          if-no-files-found: error
+      - name: Upload standalone RPM
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/*.rpm
+          archive: false
+          if-no-files-found: error
