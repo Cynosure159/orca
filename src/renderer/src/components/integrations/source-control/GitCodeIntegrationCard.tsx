@@ -1,89 +1,115 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { GitPullRequestArrow } from 'lucide-react'
 import type { GitCodeConnectionStatus } from '../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
-import { useAppStore } from '@/store'
-import { selectRepoByIdForActiveWorkspace } from '@/store/repos/active-workspace-repository'
-import { hostedReviewRepoOwnerTarget } from '@/store/slices/hosted-review/hosted-review-cache-state'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
-import { IntegrationCardShell } from '../presentation/integration-card-shell'
+import {
+  IntegrationCardDetails,
+  IntegrationCardShell
+} from '../presentation/integration-card-shell'
+import { integrationStatusLabel } from './cli-source-control-integration-cards'
+import { useAppStore } from '@/store'
+import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
+import { useProviderAccountScope } from '../../provider-accounts/use-provider-host-scope'
 import { gitCodeAccessLabel } from './gitcode-access-label'
 
 export function GitCodeIntegrationCard(): React.JSX.Element {
-  const repo = useAppStore((s) => selectRepoByIdForActiveWorkspace(s, s.activeRepoId))
-  return <ConnectionCard key={repo?.id} repo={repo} />
+  const host = useAppStore((s) => s.preflightStatusHost?.target)
+  const environmentId = host?.kind === 'environment' ? host.environmentId : null
+  return (
+    <ConnectionCard
+      key={environmentId ?? 'local'}
+      environmentId={environmentId}
+      ready={Boolean(host)}
+    />
+  )
 }
 
 function ConnectionCard({
-  repo
+  environmentId,
+  ready
 }: {
-  repo: ReturnType<typeof selectRepoByIdForActiveWorkspace>
+  environmentId: string | null
+  ready: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const scope = useProviderAccountScope(
+    environmentId ? { kind: 'environment', environmentId } : { kind: 'local' }
+  )
+  const [revision, refresh] = useState(0)
   const [result, setResult] = useState<GitCodeConnectionStatus | null>(null)
-  const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
-  async function testConnection() {
-    setPending(true)
-    setFailed(false)
-    try {
-      setResult(
-        await callRuntimeRpc<GitCodeConnectionStatus>(
-          hostedReviewRepoOwnerTarget(repo ?? undefined),
-          'gitcode.testConnection',
-          repo ? { repoId: repo.id } : {}
-        )
-      )
-    } catch {
-      setResult(null)
-      setFailed(true)
+  useEffect(() => {
+    if (!ready) {
+      return
     }
-    setPending(false)
-  }
+    let active = true
+    void callRuntimeRpc<GitCodeConnectionStatus>(
+      environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
+      'gitcode.testConnection',
+      {}
+    ).then(
+      (data) => {
+        if (active) {
+          setResult(data)
+        }
+      },
+      () => {
+        if (active) {
+          setFailed(true)
+        }
+      }
+    )
+    return () => {
+      active = false
+    }
+  }, [environmentId, revision, ready])
+  const connected = Boolean(result?.account)
+  const status = connected
+    ? 'connected'
+    : result?.access === 'not-installed'
+      ? 'not-installed'
+      : result?.access === 'unauthorized'
+        ? 'not-authenticated'
+        : 'unavailable'
   return (
     <IntegrationCardShell
       icon={<GitPullRequestArrow className="size-5" />}
       name="GitCode"
-      description={
-        result
-          ? [
-              result.host,
-              result.account ?? (result.anonymous ? t('gitcode.anonymous', 'Anonymous') : null),
-              result.repository
-            ]
-              .filter(Boolean)
-              .join(' · ')
-          : t(
-              'gitcode.tokenHint',
-              'For private repositories, set ORCA_GITCODE_TOKEN on the host running Orca.'
-            )
-      }
-      checking={pending}
-      statusTone={
-        result?.access === 'readable'
-          ? 'connected'
-          : failed || (result && result.access !== 'no-repository')
-            ? 'attention'
-            : 'neutral'
-      }
-      statusLabel={
-        failed
-          ? gitCodeAccessLabel('unavailable', t)
-          : result
-            ? gitCodeAccessLabel(result.access, t)
-            : t('gitcode.notTested', 'Not tested')
-      }
-      actions={
+      description={t('gitcode.viaCli', 'Via gc CLI')}
+      checking={!result && !failed}
+      statusLabel={integrationStatusLabel(status, t)}
+      statusTone={connected ? 'connected' : 'attention'}
+    >
+      <IntegrationCardDetails>
+        {ready && (
+          <ProviderHostScopeControl
+            labelPrefix={t(
+              'auto.components.settings.cli.source.control.integration.cards.account_scope_prefix',
+              'Account scope'
+            )}
+            scope={scope}
+            className="text-xs"
+          />
+        )}
+        {result && (
+          <p className="text-xs text-muted-foreground">
+            {result.account ?? gitCodeAccessLabel(result.access, t)}
+          </p>
+        )}
         <Button
+          variant="ghost"
           size="sm"
-          variant="outline"
-          disabled={pending}
-          onClick={() => void testConnection()}
+          onClick={() => {
+            setResult(null)
+            setFailed(false)
+            refresh((n) => n + 1)
+          }}
         >
           {t('gitcode.test', 'Test connection')}
         </Button>
-      }
-    />
+      </IntegrationCardDetails>
+    </IntegrationCardShell>
   )
 }

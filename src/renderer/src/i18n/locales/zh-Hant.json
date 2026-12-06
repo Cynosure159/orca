@@ -30809,13 +30809,13 @@
     "toDo": "待辦"
   },
   "gitcode": {
-    "anonymous": "匿名",
-    "tokenHint": "存取私有儲存庫時，請在執行 Orca 的主機上設定 ORCA_GITCODE_TOKEN。",
-    "notTested": "尚未測試",
+    "installCli": "請在此主機安裝 GitCode CLI（gc）。",
+    "loginCli": "請在此主機執行 gc auth login。",
+    "viaCli": "透過 gc CLI",
+    "cliKeyword": "gc auth login",
     "test": "測試連線",
     "readable": "可讀取儲存庫",
     "selectRepo": "請選擇 GitCode 儲存庫",
-    "unauthorized": "需要驗證身分，請檢查 ORCA_GITCODE_TOKEN。",
     "forbidden": "GitCode 已拒絕存取此儲存庫。",
     "notFound": "儲存庫不存在，或目前帳號無權檢視。",
     "unavailable": "無法連線至 GitCode",
@@ -30826,7 +30826,6 @@
     "conflicts": "有合併衝突",
     "clean": "無合併衝突",
     "conflictUnknown": "衝突狀態未知",
-    "integration": "GitCode 整合",
-    "tokenKeyword": "ORCA_GITCODE_TOKEN"
+    "integration": "GitCode 整合"
   }
 }

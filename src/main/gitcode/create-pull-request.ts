@@ -26,14 +26,6 @@ export async function createGitCodeReview(
       error: 'Source, target and title are required.'
     }
   }
-  if (!process.env.ORCA_GITCODE_TOKEN?.trim()) {
-    return {
-      ok: false,
-      code: 'auth_required',
-      reason: 'auth_required',
-      error: 'Set ORCA_GITCODE_TOKEN on the host running Orca.'
-    }
-  }
   try {
     const raw = await gitCodeRequest(`repos/${target}/pulls`, {
       title,

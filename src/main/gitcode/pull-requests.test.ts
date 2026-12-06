@@ -1,7 +1,8 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { gitCodeBranchReview, gitCodeSlug } from './pull-requests'
 
-afterEach(() => vi.unstubAllGlobals())
+import { gitCodeRequest } from './api-request'
+vi.mock('./api-request', () => ({ gitCodeRequest: vi.fn() }))
 
 it('recognizes only GitCode repository paths on supported transports', () => {
   for (const remote of [
@@ -28,12 +29,10 @@ it('skips identically named fork branches and only surfaces merged reviews at th
     updated_at: '2026-01-01T00:00:00Z',
     head: { ref: 'feature', sha: 'abc', repo: { full_path: 'team/repo' } }
   }
-  vi.stubGlobal('fetch', async () =>
-    Response.json([
-      { ...pr, state: 'open', head: { ...pr.head, repo: { full_path: 'fork/repo' } } },
-      pr
-    ])
-  )
+  vi.mocked(gitCodeRequest).mockResolvedValue([
+    { ...pr, state: 'open', head: { ...pr.head, repo: { full_path: 'fork/repo' } } },
+    pr
+  ])
   expect(await gitCodeBranchReview('team/repo', 'feature', 'def')).toBeNull()
   expect(await gitCodeBranchReview('team/repo', 'feature', 'abc')).toMatchObject({
     number: 8,
@@ -51,14 +50,14 @@ it('only reuses the pipeline result for the same head as the conflict check', as
     head: { ref: 'feature', sha: 'abc', repo: { full_path: 'fork/repo' } }
   }
   let detailHead = 'abc'
-  vi.stubGlobal('fetch', async (url: URL) =>
-    url.search
-      ? Response.json([{ ...pr, pipeline_status: 'failed' }])
-      : Response.json({
+  vi.mocked(gitCodeRequest).mockImplementation(async (path) =>
+    path.includes('?')
+      ? [{ ...pr, pipeline_status: 'failed' }]
+      : {
           ...pr,
           head: { ...pr.head, sha: detailHead },
           mergeable_state: { conflict_passed: false }
-        })
+        }
   )
   expect(await gitCodeBranchReview('team/repo', 'feature', null, 'fork/repo')).toMatchObject({
     status: 'failure',

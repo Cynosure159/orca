@@ -23,7 +23,7 @@ export const getIntegrationsPaneSearchEntries = createLocalizedCatalog(() => [
     targetSectionId: INTEGRATION_SETTING_TARGET_IDS.gitcode,
     title: translate('gitcode.integration', 'GitCode integration'),
     description: translate('gitcode.test', 'Test connection'),
-    keywords: translateSearchKeyword('gitcode.tokenKeyword', 'ORCA_GITCODE_TOKEN')
+    keywords: translateSearchKeyword('gitcode.cliKeyword', 'gc auth login')
   },
   {
     targetSectionId: INTEGRATION_SETTING_TARGET_IDS.github,

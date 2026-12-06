@@ -1,7 +1,5 @@
-import {
-  HostedReviewApiRequestError,
-  requestHostedReviewJson
-} from '../source-control/hosted-review-api-request'
+import { runProcess } from '@orca/process-host'
+import { HostedReviewApiRequestError } from '../source-control/hosted-review-api-request'
 
 type GitCodeCreatePullRequest = {
   title: string
@@ -12,28 +10,28 @@ type GitCodeCreatePullRequest = {
   fork_path?: string
 }
 
-export function gitCodeRequest(path: string, body?: GitCodeCreatePullRequest): Promise<unknown> {
-  const token = process.env.ORCA_GITCODE_TOKEN?.trim()
-  return requestHostedReviewJson(
-    new URL(`https://api.gitcode.com/api/v5/${path}`),
-    {
-      method: body ? 'POST' : 'GET',
-      headers: {
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {})
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-      redirect: 'error'
-    },
-    body ? 60000 : 15000
-  ).catch((error: unknown) => {
-    if (error instanceof HostedReviewApiRequestError) {
-      throw new HostedReviewApiRequestError(
-        `GitCode API request failed (${error.status ?? 'network'})`,
-        error
-      )
-    }
-    throw error
+export async function gitCodeRequest(
+  path: string,
+  body?: GitCodeCreatePullRequest
+): Promise<unknown> {
+  const result = await runProcess({
+    program: process.platform === 'win32' ? 'gc.exe' : 'gc',
+    args: ['api', path, ...(body ? ['--method', 'POST', '--input', '-'] : [])],
+    env: { ...process.env, GC_HOST: 'gitcode.com' },
+    input: body ? JSON.stringify(body) : undefined,
+    timeoutMs: body ? 60000 : 15000,
+    maxOutputBytes: 16 * 1024 * 1024
   })
+  if (result.code !== 0 || result.timedOut || result.outputTruncated) {
+    const status =
+      result.code === 4
+        ? 401
+        : Number(result.stderr.match(/\b(?:HTTP\s+|status(?: code)?[:= ]+)([45]\d\d)\b/i)?.[1]) ||
+          null
+    throw new HostedReviewApiRequestError('GitCode CLI request failed', {
+      status,
+      unconfirmed: Boolean(body && !status)
+    })
+  }
+  return JSON.parse(result.stdout)
 }

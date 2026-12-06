@@ -31402,13 +31402,13 @@
     "toDo": "待办"
   },
   "gitcode": {
-    "anonymous": "匿名",
-    "tokenHint": "访问私有仓库时，请在运行 Orca 的主机上设置 ORCA_GITCODE_TOKEN。",
-    "notTested": "尚未测试",
+    "installCli": "请在此主机安装 GitCode CLI（gc）。",
+    "loginCli": "请在此主机运行 gc auth login。",
+    "viaCli": "通过 gc CLI",
+    "cliKeyword": "gc auth login",
     "test": "测试连接",
     "readable": "仓库可读",
     "selectRepo": "请选择 GitCode 仓库",
-    "unauthorized": "需要身份验证，请检查 ORCA_GITCODE_TOKEN。",
     "forbidden": "GitCode 已拒绝访问此仓库。",
     "notFound": "仓库不存在，或当前账号无权查看。",
     "unavailable": "无法连接 GitCode",
@@ -31419,7 +31419,6 @@
     "conflicts": "存在合并冲突",
     "clean": "无合并冲突",
     "conflictUnknown": "冲突状态未知",
-    "integration": "GitCode 集成",
-    "tokenKeyword": "ORCA_GITCODE_TOKEN"
+    "integration": "GitCode 集成"
   }
 }

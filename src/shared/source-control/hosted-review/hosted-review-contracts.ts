@@ -234,7 +234,14 @@ export type GitCodeConnectionStatus = {
   host: string
   account: string | null
   repository: string | null
-  access: 'no-repository' | 'readable' | 'unauthorized' | 'forbidden' | 'not-found' | 'unavailable'
+  access:
+    | 'not-installed'
+    | 'no-repository'
+    | 'readable'
+    | 'unauthorized'
+    | 'forbidden'
+    | 'not-found'
+    | 'unavailable'
 }
 
 export type HostedReviewCreationEligibility = {

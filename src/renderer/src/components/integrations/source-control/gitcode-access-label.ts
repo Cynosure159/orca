@@ -9,12 +9,14 @@ export function gitCodeAccessLabel(
   t: Translate
 ): string {
   switch (access) {
+    case 'not-installed':
+      return t('gitcode.installCli', 'Install the GitCode CLI (gc) on this host.')
     case 'readable':
       return t('gitcode.readable', 'Repository readable')
     case 'no-repository':
       return t('gitcode.selectRepo', 'Select a GitCode repository')
     case 'unauthorized':
-      return t('gitcode.unauthorized', 'Authentication required. Check ORCA_GITCODE_TOKEN.')
+      return t('gitcode.loginCli', 'Run gc auth login on this host.')
     case 'forbidden':
       return t('gitcode.forbidden', 'GitCode denied repository access.')
     case 'not-found':

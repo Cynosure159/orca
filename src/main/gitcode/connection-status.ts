@@ -8,6 +8,9 @@ import { resolveGitCodeRepository } from './provider'
 import { gitCodeRequest } from './api-request'
 
 export function gitCodeAccessFailure(error: unknown) {
+  if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    return 'not-installed'
+  }
   if (error instanceof HostedReviewApiRequestError) {
     if (error.status === 401) {
       return 'unauthorized'
@@ -24,7 +27,7 @@ export function gitCodeAccessFailure(error: unknown) {
 
 export async function gitCodeConnectionStatus(repo?: Repo): Promise<GitCodeConnectionStatus> {
   const result: GitCodeConnectionStatus = {
-    anonymous: !process.env.ORCA_GITCODE_TOKEN?.trim(),
+    anonymous: false,
     host: hostname(),
     account: null,
     repository: null,
@@ -38,11 +41,9 @@ export async function gitCodeConnectionStatus(repo?: Repo): Promise<GitCodeConne
     }
   }
   try {
-    if (!result.anonymous) {
-      result.account = z
-        .object({ login: z.string().min(1) })
-        .parse(await gitCodeRequest('user')).login
-    }
+    result.account = z
+      .object({ login: z.string().min(1) })
+      .parse(await gitCodeRequest('user')).login
     if (result.repository) {
       await gitCodeRequest(`repos/${result.repository}/pulls?per_page=1`)
       result.access = 'readable'
