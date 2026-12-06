@@ -19,29 +19,13 @@ jobs:
       matrix:
         include:
           - runner: macos-26
-            platform: macOS
-            arch: arm64
-          - runner: macos-15-intel
-            platform: macOS
-            arch: x64
+            artifact: dmg
           - runner: ubuntu-24.04
-            platform: Linux
-            arch: x64
-          - runner: ubuntu-24.04-arm
-            platform: Linux
-            arch: arm64
-          - runner: windows-2022
-            platform: Windows
-            arch: x64
-          - runner: windows-11-arm
-            platform: Windows
-            arch: arm64
+            artifact: rpm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
-      ORCA_LINUX_ARM64_RELEASE: ${{ matrix.platform == 'Linux' && matrix.arch == 'arm64' && '1' || '' }}
-      ORCA_WINDOWS_ARM64_BUILD: ${{ matrix.platform == 'Windows' && matrix.arch == 'arm64' && '1' || '' }}
       NODE_OPTIONS: --max-old-space-size=4096
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
@@ -70,29 +54,21 @@ jobs:
         run: |
           export ORCA_BUILD_COMMIT="$(git rev-parse --short=12 HEAD)"
           export ORCA_LOCAL_BUILD_VERSION="$(node -p "require('./package.json').version")-gitcode.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
-          case "$RUNNER_OS" in
-            Linux) target=(--linux AppImage deb rpm) ;;
-            macOS) target=(--mac dmg zip) ;;
-            Windows) target=(--win nsis) ;;
-          esac
-          target+=("--${{ matrix.arch }}")
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            target=(--mac dmg --arm64 -c.mac.identity=-)
+          else
+            target=(--linux rpm --x64)
+          fi
           pnpm exec electron-builder --config config/electron-builder.config.cjs "${target[@]}" --publish never
-      - uses: actions/upload-artifact@v4
+      - name: Verify application signature inside DMG
+        if: runner.os == 'macOS'
+        run: |
+          mount_dir="$(mktemp -d)"
+          hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          codesign --verify --deep --strict --verbose=2 "$mount_dir/Orca.app"
+      - uses: actions/upload-artifact@v7
         with:
-          name: Orca-GitCode-${{ matrix.platform }}-${{ matrix.arch }}
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
-            dist/*.AppImage
-            dist/*.deb
-            dist/*.rpm
-            dist/*.blockmap
-          if-no-files-found: error
-      - name: Upload standalone RPM
-        if: runner.os == 'Linux'
-        uses: actions/upload-artifact@v7
-        with:
-          path: dist/*.rpm
+          path: dist/*.${{ matrix.artifact }}
           archive: false
           if-no-files-found: error
