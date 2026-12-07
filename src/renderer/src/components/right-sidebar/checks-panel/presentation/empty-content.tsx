@@ -263,9 +263,9 @@ export function ChecksPanelEmptyContent({
             ? gitCodeAccessLabel(hostedReviewCreation.gitCodeAccessFailure, t)
             : emptyStateCopy.description}
         </div>
-        {hostedReviewCreation?.gitCodeReviewStatus && (
+        {hostedReviewCreation?.provider === 'gitcode' && hostedReviewCreation.review?.checks && (
           <p className="mt-1 text-xs text-muted-foreground">
-            {gitCodeReviewLabel(hostedReviewCreation.gitCodeReviewStatus, t)}
+            {gitCodeReviewLabel(hostedReviewCreation.review.checks, t)}
           </p>
         )}
         {!refreshFailure && reviewState.detail ? (
@@ -297,7 +297,7 @@ export function ChecksPanelEmptyContent({
               setBody={setPrBody}
               draft={prDraft}
               setDraft={setPrDraft}
-              gitCodeRepositories={model.gitCodeRepositories}
+              repositoryRoute={model.repositoryRoute}
               stackedCreationSupported={prStackedCreationSupported}
               stackParentReview={stackParentReview}
               baseQuery={prBaseQuery}

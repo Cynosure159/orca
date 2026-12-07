@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { gitCodeBranchReview, gitCodeSlug } from './pull-requests'
+import { gitCodeSlug } from './provider'
+import { gitCodeBranchReview } from './pull-requests'
 
 import { gitCodeRequest } from './api-request'
 vi.mock('./api-request', () => ({ gitCodeRequest: vi.fn() }))
@@ -7,6 +8,7 @@ vi.mock('./api-request', () => ({ gitCodeRequest: vi.fn() }))
 it('recognizes only GitCode repository paths on supported transports', () => {
   for (const remote of [
     'https://gitcode.com/team/repo.git',
+    'https://git@www.gitcode.com/TEAM/Repo.git',
     'git@gitcode.com:team/repo.git',
     'ssh://git@gitcode.com/team/repo'
   ]) {
@@ -33,8 +35,12 @@ it('skips identically named fork branches and only surfaces merged reviews at th
     { ...pr, state: 'open', head: { ...pr.head, repo: { full_path: 'fork/repo' } } },
     pr
   ])
-  expect(await gitCodeBranchReview('team/repo', 'feature', 'def')).toBeNull()
-  expect(await gitCodeBranchReview('team/repo', 'feature', 'abc')).toMatchObject({
+  expect(
+    await gitCodeBranchReview('team/repo', { branch: 'feature', currentHeadOid: 'def' })
+  ).toBeNull()
+  expect(
+    await gitCodeBranchReview('team/repo', { branch: 'feature', currentHeadOid: 'abc' })
+  ).toMatchObject({
     number: 8,
     state: 'merged',
     url: 'https://gitcode.com/team/repo/merge_requests/8'
@@ -59,13 +65,39 @@ it('only reuses the pipeline result for the same head as the conflict check', as
           mergeable_state: { conflict_passed: false }
         }
   )
-  expect(await gitCodeBranchReview('team/repo', 'feature', null, 'fork/repo')).toMatchObject({
+  expect(await gitCodeBranchReview('team/repo', { branch: 'feature' }, 'fork/repo')).toMatchObject({
     status: 'failure',
     mergeable: 'CONFLICTING'
   })
   detailHead = 'def'
-  expect(await gitCodeBranchReview('team/repo', 'feature', null, 'fork/repo')).toMatchObject({
+  expect(await gitCodeBranchReview('team/repo', { branch: 'feature' }, 'fork/repo')).toMatchObject({
     status: 'neutral',
     mergeable: 'CONFLICTING'
+  })
+})
+
+it('preserves duplicate detection when historical PRs fill the bounded branch lookup', async () => {
+  const pr = {
+    number: 19,
+    state: 'open',
+    title: 'Pending review',
+    updated_at: '2026-01-01T00:00:00Z',
+    head: { ref: 'topic/one', sha: 'abc', repo: { full_path: 'Team/Repo' } }
+  }
+  vi.mocked(gitCodeRequest).mockImplementation(async (path) => {
+    if (!path.includes('?')) {
+      return pr
+    }
+    const query = new URLSearchParams(path.split('?')[1])
+    if (query.get('head') !== 'topic/one') {
+      return []
+    }
+    return query.get('state') === 'open'
+      ? [pr]
+      : Array.from({ length: 100 }, () => ({ ...pr, state: 'closed' }))
+  })
+  expect(await gitCodeBranchReview('team/repo', { branch: 'topic/one' })).toMatchObject({
+    number: 19,
+    state: 'open'
   })
 })

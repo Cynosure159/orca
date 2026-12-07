@@ -230,7 +230,6 @@ export type HostedReviewCreationNextAction =
 export type HostedReviewLookupOutcome = 'found' | 'not_found' | 'unavailable'
 
 export type GitCodeConnectionStatus = {
-  anonymous: boolean
   host: string
   account: string | null
   repository: string | null
@@ -245,11 +244,10 @@ export type GitCodeConnectionStatus = {
 }
 
 export type HostedReviewCreationEligibility = {
-  gitCodeReviewStatus?: Pick<HostedReviewInfo, 'status' | 'mergeable'>
-  gitCodeRepositories?: { source: string; target: string }
+  repositoryRoute?: { source: string; target: string }
   gitCodeAccessFailure?: GitCodeConnectionStatus['access']
   provider: HostedReviewProvider
-  review: HostedReviewSummary | null
+  review: (HostedReviewSummary & { checks?: Pick<HostedReviewInfo, 'status' | 'mergeable'> }) | null
   canCreate: boolean
   blockedReason: HostedReviewCreationBlockedReason
   nextAction: HostedReviewCreationNextAction

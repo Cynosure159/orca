@@ -1,3 +1,4 @@
+import type { PreflightStatusHost } from '@/store/slices/preflight/preflight'
 import { ExternalLink, Github, Gitlab, Terminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { defaultScopeHost } from '@/runtime/hosts/selection/default-creation-host'
@@ -47,14 +48,16 @@ export function integrationStatusLabel(
   }
 }
 
-function ProviderAccountScopeDetails({
+export function ProviderAccountScopeDetails({
+  host,
   children
 }: {
+  host?: PreflightStatusHost | null
   children?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const settings = useAppStore((s) => s.settings)
-  const accountScope = useProviderAccountScope(defaultScopeHost(settings))
+  const accountScope = useProviderAccountScope(host?.target ?? defaultScopeHost(settings))
   const subordinateRowClass = useIntegrationSubordinateRowClass('text-xs')
 
   return (

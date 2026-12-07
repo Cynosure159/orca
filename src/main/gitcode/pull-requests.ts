@@ -1,18 +1,7 @@
-import { gitCodeRequest } from './api-request'
+import { gitCodeRequest, type GitCodeRequestContext } from './api-request'
+import type { ForgeReviewForBranchInput } from '../source-control/forge-provider'
 import { z } from 'zod'
 import type { HostedReviewInfo } from '../../shared/source-control/hosted-review/hosted-review-contracts'
-
-export function gitCodeSlug(remote: string | null): string | null {
-  const path = remote
-    ?.trim()
-    .match(
-      /^(?:https:\/\/gitcode\.com\/|ssh:\/\/git@gitcode\.com(?::22)?\/|git@gitcode\.com:)([\w.-]+\/[\w.-]+?)\/?$/i
-    )?.[1]
-    .replace(/\.git$/i, '')
-  return path && path.split('/').every((part) => part && part !== '.' && part !== '..')
-    ? path
-    : null
-}
 
 const pull = z.lazy(() =>
   z.object({
@@ -77,49 +66,60 @@ function pipelineStatus(status: string | null | undefined): HostedReviewInfo['st
   }
 }
 
-export async function gitCodeReviewByNumber(slug: string, number: number) {
-  return review(slug, pull.parse(await gitCodeRequest(`repos/${slug}/pulls/${number}`)))
+export async function gitCodeReviewByNumber(
+  slug: string,
+  number: number,
+  context?: GitCodeRequestContext
+) {
+  return review(
+    slug,
+    pull.parse(await gitCodeRequest(`repos/${slug}/pulls/${number}`, undefined, context))
+  )
 }
 
 export async function gitCodeBranchReview(
   slug: string,
-  branch: string,
-  head?: string | null,
+  input: Pick<ForgeReviewForBranchInput, 'branch' | 'currentHeadOid'> & GitCodeRequestContext,
   sourceSlug = slug
 ) {
+  const headQuery = encodeURIComponent(input.branch)
   let previous: HostedReviewInfo | null = null
-  for (let page = 1; page <= 10; page++) {
-    const rows = z
-      .array(pull)
-      .parse(
-        await gitCodeRequest(
-          `repos/${slug}/pulls?state=all&sort=updated&direction=desc&per_page=100&page=${page}`
+  for (const state of ['all', 'open']) {
+    for (let page = 1; page <= 10; page++) {
+      const rows = z
+        .array(pull)
+        .parse(
+          await gitCodeRequest(
+            `repos/${slug}/pulls?head=${headQuery}&state=${state}&sort=updated&direction=desc&per_page=100&page=${page}`,
+            undefined,
+            input
+          )
         )
-      )
-    for (const pr of rows) {
-      if (
-        pr.head.ref !== branch ||
-        (pr.head.repo?.full_path ?? pr.head.repo?.full_name) !== sourceSlug
-      ) {
-        continue
-      }
-      const item = review(slug, pr)
-      if (item.state === 'open' || item.state === 'draft') {
-        const details = await gitCodeReviewByNumber(slug, item.number)
-        return {
-          ...details,
-          status:
-            details.status === 'neutral' && details.headSha === item.headSha
-              ? item.status
-              : details.status
+      for (const pr of rows) {
+        if (
+          pr.head.ref !== input.branch ||
+          (pr.head.repo?.full_path ?? pr.head.repo?.full_name)?.toLowerCase() !== sourceSlug
+        ) {
+          continue
+        }
+        const item = review(slug, pr)
+        if (item.state === 'open' || item.state === 'draft') {
+          const details = await gitCodeReviewByNumber(slug, item.number, input)
+          return {
+            ...details,
+            status:
+              details.status === 'neutral' && details.headSha === item.headSha
+                ? item.status
+                : details.status
+          }
+        }
+        if (item.state !== 'merged' || item.headSha === input.currentHeadOid) {
+          previous ??= item
         }
       }
-      if (item.state !== 'merged' || item.headSha === head) {
-        previous ??= item
+      if (rows.length < 100) {
+        return previous
       }
-    }
-    if (rows.length < 100) {
-      return previous
     }
   }
   throw new Error('GitCode branch lookup exceeded the pagination limit')

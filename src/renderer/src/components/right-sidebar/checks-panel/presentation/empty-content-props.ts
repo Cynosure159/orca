@@ -76,7 +76,7 @@ export type ChecksPanelEmptyContentModel = Pick<
     | 'prGenerateError'
     | 'prGenerating'
     | 'prRepoDefaultBaseRef'
-    | 'gitCodeRepositories'
+    | 'repositoryRoute'
     | 'prStackedCreationSupported'
     | 'prTitle'
     | 'setPrBaseQuery'

@@ -67,7 +67,7 @@ export type CreateHostedReviewComposerProps = {
   setBody: (value: string) => void
   draft: boolean
   setDraft: (value: boolean) => void
-  gitCodeRepositories?: { source: string; target: string }
+  repositoryRoute?: { source: string; target: string }
   stackedCreationSupported: boolean
   stackParentReview: HostedReviewStackParent | null
   baseQuery: string
@@ -107,7 +107,7 @@ export function CreateHostedReviewComposer({
   setBody,
   draft,
   setDraft,
-  gitCodeRepositories,
+  repositoryRoute,
   stackedCreationSupported,
   stackParentReview,
   baseQuery,
@@ -153,7 +153,7 @@ export function CreateHostedReviewComposer({
   }
   const strippedBranch = normalizeHostedReviewHeadRef(branch)
   const baseSameAsBranch =
-    gitCodeRepositories?.source === gitCodeRepositories?.target &&
+    (!repositoryRoute || repositoryRoute.source === repositoryRoute.target) &&
     hostedReviewBaseMatchesHead(base, branch)
   const createDisabled =
     imageUploadPending ||
@@ -267,9 +267,9 @@ export function CreateHostedReviewComposer({
           ) : null}
         </div>
 
-        {gitCodeRepositories && (
+        {repositoryRoute && (
           <p className="break-all text-xs text-muted-foreground">
-            {gitCodeRepositories.source}:{branch} → {gitCodeRepositories.target}:{normalizedBase}
+            {repositoryRoute.source}:{branch} → {repositoryRoute.target}:{normalizedBase}
           </p>
         )}
         <CreateHostedReviewComposerFields

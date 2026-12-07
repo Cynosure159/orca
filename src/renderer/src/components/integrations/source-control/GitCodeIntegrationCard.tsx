@@ -1,42 +1,33 @@
+import type { PreflightStatusHost } from '@/store/slices/preflight/preflight'
 import { useState, useEffect } from 'react'
 import { GitPullRequestArrow } from 'lucide-react'
 import type { GitCodeConnectionStatus } from '../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
+import { IntegrationCardShell } from '../presentation/integration-card-shell'
 import {
-  IntegrationCardDetails,
-  IntegrationCardShell
-} from '../presentation/integration-card-shell'
-import { integrationStatusLabel } from './cli-source-control-integration-cards'
+  ProviderAccountScopeDetails,
+  integrationStatusLabel
+} from './cli-source-control-integration-cards'
 import { useAppStore } from '@/store'
-import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
-import { useProviderAccountScope } from '../../provider-accounts/use-provider-host-scope'
 import { gitCodeAccessLabel } from './gitcode-access-label'
 
 export function GitCodeIntegrationCard(): React.JSX.Element {
-  const host = useAppStore((s) => s.preflightStatusHost?.target)
-  const environmentId = host?.kind === 'environment' ? host.environmentId : null
-  return (
-    <ConnectionCard
-      key={environmentId ?? 'local'}
-      environmentId={environmentId}
-      ready={Boolean(host)}
-    />
-  )
+  const host = useAppStore((s) => s.preflightStatusHost)
+  const environmentId = host?.target.kind === 'environment' ? host.target.environmentId : null
+  return <ConnectionCard key={environmentId ?? 'local'} environmentId={environmentId} host={host} />
 }
 
 function ConnectionCard({
   environmentId,
-  ready
+  host
 }: {
   environmentId: string | null
-  ready: boolean
+  host: PreflightStatusHost | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const scope = useProviderAccountScope(
-    environmentId ? { kind: 'environment', environmentId } : { kind: 'local' }
-  )
+  const ready = Boolean(host)
   const [revision, refresh] = useState(0)
   const [result, setResult] = useState<GitCodeConnectionStatus | null>(null)
   const [failed, setFailed] = useState(false)
@@ -82,20 +73,17 @@ function ConnectionCard({
       statusLabel={integrationStatusLabel(status, t)}
       statusTone={connected ? 'connected' : 'attention'}
     >
-      <IntegrationCardDetails>
-        {ready && (
-          <ProviderHostScopeControl
-            labelPrefix={t(
-              'auto.components.settings.cli.source.control.integration.cards.account_scope_prefix',
-              'Account scope'
-            )}
-            scope={scope}
-            className="text-xs"
-          />
-        )}
-        {result && (
+      <ProviderAccountScopeDetails host={host}>
+        {(result || failed) && (
           <p className="text-xs text-muted-foreground">
-            {result.account ?? gitCodeAccessLabel(result.access, t)}
+            {[
+              result?.account,
+              result?.access === 'no-repository' && result.account
+                ? null
+                : gitCodeAccessLabel(result?.access ?? 'unavailable', t)
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         )}
         <Button
@@ -109,7 +97,7 @@ function ConnectionCard({
         >
           {t('gitcode.test', 'Test connection')}
         </Button>
-      </IntegrationCardDetails>
+      </ProviderAccountScopeDetails>
     </IntegrationCardShell>
   )
 }

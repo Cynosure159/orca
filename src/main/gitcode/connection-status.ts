@@ -4,7 +4,7 @@ import type { Repo } from '../../shared/repository/repo-types'
 import type { GitCodeConnectionStatus } from '../../shared/source-control/hosted-review/hosted-review-contracts'
 import { getStoredRepoExecutionHostId } from '../workspaces/execution-host/repo-execution-host'
 import { HostedReviewApiRequestError } from '../source-control/hosted-review-api-request'
-import { resolveGitCodeRepository } from './provider'
+import { gitCodeRepositoryPair } from './provider'
 import { gitCodeRequest } from './api-request'
 
 export function gitCodeAccessFailure(error: unknown) {
@@ -27,25 +27,23 @@ export function gitCodeAccessFailure(error: unknown) {
 
 export async function gitCodeConnectionStatus(repo?: Repo): Promise<GitCodeConnectionStatus> {
   const result: GitCodeConnectionStatus = {
-    anonymous: false,
     host: hostname(),
     account: null,
     repository: null,
     access: 'no-repository'
   }
-  if (repo) {
-    const context = { repoPath: repo.path, executionHostId: getStoredRepoExecutionHostId(repo) }
-    const source = await resolveGitCodeRepository(context)
-    if (source) {
-      result.repository = (await resolveGitCodeRepository(context, 'upstream')) ?? source
-    }
-  }
+  const context = repo
+    ? { repoPath: repo.path, executionHostId: getStoredRepoExecutionHostId(repo) }
+    : undefined
   try {
+    if (context) {
+      result.repository = (await gitCodeRepositoryPair(context))?.target ?? null
+    }
     result.account = z
       .object({ login: z.string().min(1) })
-      .parse(await gitCodeRequest('user')).login
+      .parse(await gitCodeRequest('user', undefined, context)).login
     if (result.repository) {
-      await gitCodeRequest(`repos/${result.repository}/pulls?per_page=1`)
+      await gitCodeRequest(`repos/${result.repository}/pulls?per_page=1`, undefined, context)
       result.access = 'readable'
     }
   } catch (error) {

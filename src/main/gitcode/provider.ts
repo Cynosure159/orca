@@ -5,14 +5,21 @@ import type {
 } from '../source-control/forge-provider'
 import { hostedReviewSshConnectionId } from '../source-control/hosted-review-execution-host'
 import { getHostedReviewLocalGitOptions } from '../source-control/hosted-review-git-options'
-import { gitCodeSlug, gitCodeBranchReview, gitCodeReviewByNumber } from './pull-requests'
+export function gitCodeSlug(remote: string | null): string | null {
+  const path = remote
+    ?.trim()
+    .match(
+      /^(?:https:\/\/(?:[^\s/?#@]+@)?(?:www\.)?gitcode\.com(?::443)?\/|ssh:\/\/git@gitcode\.com(?::22)?\/|git@gitcode\.com:)([\w.-]+\/[\w.-]+?)\/?$/i
+    )?.[1]
+    .replace(/\.git$/i, '')
+  return path && path.split('/').every((part) => part && part !== '.' && part !== '..')
+    ? path.toLowerCase()
+    : null
+}
 
 const repositories = createRemoteRefProbeCache(gitCodeSlug)
 
-export function resolveGitCodeRepository(
-  context: ForgeProviderRepositoryContext,
-  remoteName = 'origin'
-) {
+function resolveGitCodeRepository(context: ForgeProviderRepositoryContext, remoteName = 'origin') {
   return repositories.get(
     context.repoPath,
     remoteName,
@@ -33,23 +40,24 @@ export const gitCodeForgeProvider = {
   supportsReviewCreation: true,
   resolveRepository: resolveGitCodeRepository,
   async getReviewForBranch(input) {
-    const slug = await resolveGitCodeRepository(input)
-    if (!slug) {
+    const pair = await gitCodeRepositoryPair(input)
+    if (!pair) {
       return null
     }
-    const upstream = await resolveGitCodeRepository(input, 'upstream')
-    if (upstream && upstream !== slug) {
-      const review = await gitCodeBranchReview(upstream, input.branch, input.currentHeadOid, slug)
+    const { gitCodeBranchReview } = await import('./pull-requests')
+    const { source: slug, target: upstream } = pair
+    if (upstream !== slug) {
+      const review = await gitCodeBranchReview(upstream, input, slug)
       if (review?.state === 'open' || review?.state === 'draft') {
         return review
       }
-      const local = await gitCodeBranchReview(slug, input.branch, input.currentHeadOid)
+      const local = await gitCodeBranchReview(slug, input)
       if (!review || local?.state === 'open' || local?.state === 'draft') {
         return local
       }
       return local && Date.parse(local.updatedAt) > Date.parse(review.updatedAt) ? local : review
     }
-    return gitCodeBranchReview(slug, input.branch, input.currentHeadOid)
+    return gitCodeBranchReview(slug, input)
   },
   async createReview(repoPath, input, executionHostId, options) {
     const context = { repoPath, executionHostId, ...options }
@@ -64,10 +72,14 @@ export const gitCodeForgeProvider = {
           ).readHostedPullRequestTemplate(repoPath, hostedReviewSshConnectionId(executionHostId))
         : input.body
     const { createGitCodeReview } = await import('./create-pull-request')
-    return createGitCodeReview(pair.source, pair.target, { ...input, body })
+    return createGitCodeReview(pair.source, pair.target, { ...input, body }, context)
   },
   async getReviewByNumber(input) {
-    const slug = await resolveGitCodeRepository(input)
-    return slug ? gitCodeReviewByNumber(slug, input.number) : null
+    const pair = await gitCodeRepositoryPair(input)
+    if (!pair) {
+      return null
+    }
+    const { gitCodeReviewByNumber } = await import('./pull-requests')
+    return gitCodeReviewByNumber(pair.target, input.number, input)
   }
 } satisfies ForgeProvider

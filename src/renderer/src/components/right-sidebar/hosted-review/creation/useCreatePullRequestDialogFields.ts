@@ -270,7 +270,7 @@ export function useCreatePullRequestDialogFields({
     draft,
     setDraft: setUserDraft,
     fieldsAreSeedPlaceholders: title === seedText.title && body === seedText.body,
-    gitCodeRepositories: eligibility?.gitCodeRepositories,
+    repositoryRoute: eligibility?.repositoryRoute,
     stackedCreationSupported: eligibility?.stackedCreationSupported === true,
     repoDefaultBaseRef,
     fieldRevisions: fieldRevisionsRef.current,

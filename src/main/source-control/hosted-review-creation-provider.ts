@@ -130,10 +130,12 @@ export async function isProviderAuthenticated(
   options: HostedReviewExecutionOptions = {}
 ): Promise<boolean> {
   if (provider === 'gitcode') {
-    return (await import('../gitcode/api-request')).gitCodeRequest('user').then(
-      () => true,
-      () => false
-    )
+    return (await import('../gitcode/api-request'))
+      .gitCodeRequest('user', undefined, { repoPath, ...options })
+      .then(
+        () => true,
+        () => false
+      )
   }
   if (provider === 'azure-devops') {
     return (

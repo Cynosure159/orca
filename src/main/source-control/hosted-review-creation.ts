@@ -1,4 +1,3 @@
-import { gitCodeRepositoryPair } from '../gitcode/provider'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import type {
   CreateHostedReviewInput,
@@ -140,8 +139,13 @@ export async function getHostedReviewCreationEligibility(
   let review: Awaited<ReturnType<typeof getHostedReviewForBranch>> = null
   // Preserve lookup uncertainty separately from authoritative absence.
   let gitCodeAccessFailure: HostedReviewCreationEligibility['gitCodeAccessFailure']
+  let repositoryRoute: HostedReviewCreationEligibility['repositoryRoute']
   let lookupFailed = false
   try {
+    if (provider === 'gitcode') {
+      const { gitCodeRepositoryPair } = await import('../gitcode/provider')
+      repositoryRoute = (await gitCodeRepositoryPair(args)) ?? undefined
+    }
     review = await getHostedReviewForBranch({
       repoPath: args.repoPath,
       branch,
@@ -163,9 +167,8 @@ export async function getHostedReviewCreationEligibility(
     // Record unavailable and continue eligibility; do not turn failed lookup into no review.
     lookupFailed = true
     if (provider === 'gitcode') {
-      gitCodeAccessFailure = (await import('../gitcode/connection-status')).gitCodeAccessFailure(
-        error
-      )
+      const diagnostics = await import('../gitcode/connection-status')
+      gitCodeAccessFailure = diagnostics.gitCodeAccessFailure(error)
     }
     console.warn('Hosted review lookup failed; treating existing-review as unavailable:', error)
   }
@@ -186,15 +189,15 @@ export async function getHostedReviewCreationEligibility(
           args
         ).catch(() => null)
       : null
-  const gitCodeRepositories = provider === 'gitcode' ? await gitCodeRepositoryPair(args) : null
+  const checks =
+    review?.provider === 'gitcode'
+      ? { status: review.status, mergeable: review.mergeable }
+      : undefined
   const baseResult = {
-    ...(review?.provider === 'gitcode'
-      ? { gitCodeReviewStatus: { status: review.status, mergeable: review.mergeable } }
-      : {}),
-    ...(gitCodeRepositories ? { gitCodeRepositories } : {}),
+    ...(repositoryRoute ? { repositoryRoute } : {}),
     ...(gitCodeAccessFailure ? { gitCodeAccessFailure } : {}),
     provider,
-    review: review ? { number: review.number, url: review.url } : null,
+    review: review && { number: review.number, url: review.url, checks },
     reviewLookupOutcome,
     defaultBaseRef,
     head: branch || null,
@@ -222,11 +225,8 @@ export async function getHostedReviewCreationEligibility(
       nextAction: null
     }
   }
-  if (
-    gitCodeRepositories?.source === gitCodeRepositories?.target &&
-    baseBranch &&
-    branch === baseBranch
-  ) {
+  const sameRepo = !repositoryRoute || repositoryRoute.source === repositoryRoute.target
+  if (sameRepo && branch === baseBranch) {
     return { ...baseResult, canCreate: false, blockedReason: 'default_branch', nextAction: null }
   }
   if (args.hasUncommittedChanges) {
