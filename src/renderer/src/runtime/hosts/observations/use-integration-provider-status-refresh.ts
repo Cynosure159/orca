@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import type { PreflightStatusHost } from '@/store/slices/preflight/preflight'
 import { getLocalPreflightContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { localPreflightContextKey } from '@/runtime/hosts/preflight/local-preflight-context-key'
 import {
@@ -9,8 +10,11 @@ import type { SettingsHostScope } from '@/components/settings/host-scope/setting
 import { useAppStore } from '@/store/index'
 import { appStoreActions } from '@/store/actions'
 
-export function useIntegrationProviderStatusRefresh(hostScope?: SettingsHostScope): void {
+export function useIntegrationProviderStatusRefresh(
+  hostScope?: SettingsHostScope
+): PreflightStatusHost | null {
   const environmentId = useAppStore((s) => s.settings?.activeRuntimeEnvironmentId?.trim() || null)
+  const preflightHost = useAppStore((s) => s.preflightStatusHost)
   const preflightStatusChecked = useAppStore((s) => s.preflightStatusChecked)
   const preflightStatusContextKey = useAppStore((s) => s.preflightStatusContextKey)
   const linearStatusChecked = useAppStore((s) => s.linearStatusChecked)
@@ -75,4 +79,6 @@ export function useIntegrationProviderStatusRefresh(hostScope?: SettingsHostScop
     providerRuntimeContextKey,
     refreshPreflightStatus
   ])
+
+  return preflightStatusChecked && preflightStatusCurrent ? preflightHost : null
 }
